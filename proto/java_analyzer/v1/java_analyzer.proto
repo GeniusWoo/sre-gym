@@ -1,0 +1,30 @@
+syntax = "proto3";
+package sregym.javaanalyzer.v1;
+option go_package = "github.com/sre-gym/proto/java_analyzer/v1";
+
+service JavaAnalyzer {
+  rpc AnalyzeRuntime(AnalyzeRuntimeRequest) returns (AnalyzeRuntimeResponse);
+  rpc AnalyzeBytecode(AnalyzeBytecodeRequest) returns (AnalyzeBytecodeResponse);
+}
+
+message AnalyzeRuntimeRequest {
+  string drill_id         = 1;
+  string target_namespace = 2;
+  string target_pod       = 3;
+}
+
+message AnalyzeRuntimeResponse {
+  string findings_ref = 1;
+  string status       = 2;
+}
+
+message AnalyzeBytecodeRequest {
+  string drill_id    = 1;
+  string service     = 2;
+  string jar_path    = 3;
+}
+
+message AnalyzeBytecodeResponse {
+  string findings_ref = 1;
+  int32  defect_count = 2;
+}

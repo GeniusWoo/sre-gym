@@ -1,0 +1,17 @@
+syntax = "proto3";
+package sregym.common;
+option go_package = "github.com/sre-gym/proto/common";
+
+enum ModeType {
+  MODE_ONE           = 0;
+  MODE_ALL           = 1;
+  MODE_FIXED         = 2;
+  MODE_FIXED_PERCENT = 3;
+}
+
+message Selector {
+  map<string, string> label_selectors = 1;
+  repeated string     pods            = 2;
+  ModeType mode       = 3;
+  string   mode_value = 4;
+}

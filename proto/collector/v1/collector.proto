@@ -1,0 +1,50 @@
+syntax = "proto3";
+package sregym.collector.v1;
+option go_package = "github.com/sre-gym/proto/collector/v1";
+
+import "google/protobuf/timestamp.proto";
+
+service Collector {
+  rpc QueryMetrics(QueryMetricsRequest) returns (QueryMetricsResponse);
+  rpc MarkTimeline(MarkTimelineRequest) returns (MarkTimelineResponse);
+  rpc StreamMetrics(StreamMetricsRequest) returns (stream MetricSample);
+}
+
+message QueryMetricsRequest {
+  string drill_id  = 1;
+  string query     = 2;
+  google.protobuf.Timestamp start = 3;
+  google.protobuf.Timestamp end   = 4;
+  int32  step_seconds = 5;
+}
+
+message QueryMetricsResponse {
+  repeated MetricSeries series = 1;
+}
+
+message MetricSeries {
+  map<string, string>   labels  = 1;
+  repeated MetricSample samples = 2;
+}
+
+message MetricSample {
+  double timestamp = 1;
+  double value     = 2;
+}
+
+message MarkTimelineRequest {
+  string drill_id  = 1;
+  string event     = 2;
+  string label     = 3;
+  google.protobuf.Timestamp at = 4;
+}
+
+message MarkTimelineResponse {
+  bool success = 1;
+}
+
+message StreamMetricsRequest {
+  string drill_id  = 1;
+  string query     = 2;
+  int32  interval_seconds = 3;
+}

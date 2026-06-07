@@ -1,0 +1,11 @@
+go 1.23.0
+
+use (
+	./pkg
+	./services/chaos-runner
+	./services/load-runner
+	./services/drill-orchestrator
+	./services/env-manager
+	./services/provisioner
+	./services/collector
+)

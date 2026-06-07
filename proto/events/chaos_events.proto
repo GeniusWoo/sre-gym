@@ -1,0 +1,19 @@
+syntax = "proto3";
+package sregym.events;
+option go_package = "github.com/sre-gym/proto/events";
+
+message ChaosInjectedEvent {
+  string experiment_id    = 1;
+  string fault_type       = 2;
+  string target_namespace = 3;
+  string target_label     = 4;
+  map<string, string> params = 5;
+  string started_at       = 6;
+  string ends_at          = 7;
+}
+
+message ChaosRecoveredEvent {
+  string experiment_id = 1;
+  string recovered_at  = 2;
+  string trigger       = 3;
+}

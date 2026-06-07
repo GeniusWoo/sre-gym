@@ -1,0 +1,23 @@
+syntax = "proto3";
+package sregym.common;
+option go_package = "github.com/sre-gym/proto/common";
+
+enum ErrorCode {
+  OK                  = 0;
+  INVALID_ARGUMENT    = 400;
+  UNAUTHORIZED_TOOL   = 403;
+  NOT_FOUND           = 404;
+  GUARDRAIL_REJECTED  = 422;
+  QUOTA_EXCEEDED      = 429;
+  INTERNAL            = 500;
+  DOWNSTREAM_TIMEOUT  = 504;
+  ABORTED             = 600;
+  MAX_ITERATIONS      = 601;
+}
+
+message Error {
+  ErrorCode code    = 1;
+  string    message = 2;
+  string    detail  = 3;
+  bool      retriable = 4;
+}

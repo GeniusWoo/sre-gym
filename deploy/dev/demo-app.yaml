@@ -1,0 +1,105 @@
+## Demo target application for chaos experiments
+## Namespace: drill-demo (managed by sre-gym, ready for fault injection)
+## Usage:
+##   docker build -t sre-gym/demo-app:dev -f demo-app/Dockerfile demo-app/
+##   kind load docker-image sre-gym/demo-app:dev --name sre-gym
+##   kubectl apply -f deploy/dev/demo-app.yaml
+
+# ---- Namespace (drill- prefix required by guardrails) ----
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: drill-demo
+  labels:
+    managed-by: sre-gym
+    sre-gym/drill-id: drill-demo-20260607-000001
+---
+# ---- Deployment ----
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-app
+  namespace: drill-demo
+  labels:
+    app: demo-app
+    managed-by: sre-gym
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: demo-app
+  template:
+    metadata:
+      labels:
+        app: demo-app
+        managed-by: sre-gym
+        sre-gym/drill-id: drill-demo-20260607-000001
+    spec:
+      containers:
+        - name: demo-app
+          image: sre-gym/demo-app:dev
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+---
+# ---- Service ----
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-app
+  namespace: drill-demo
+  labels:
+    app: demo-app
+    managed-by: sre-gym
+spec:
+  selector:
+    app: demo-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+  type: ClusterIP
+---
+# ---- HorizontalPodAutoscaler (optional, for observing scale behavior under stress) ----
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: demo-app
+  namespace: drill-demo
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: demo-app
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

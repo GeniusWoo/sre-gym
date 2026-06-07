@@ -1,0 +1,30 @@
+syntax = "proto3";
+package sregym.provisioner.v1;
+option go_package = "github.com/sre-gym/proto/provisioner/v1";
+
+service Provisioner {
+  rpc ProvisionSandbox(ProvisionRequest) returns (ProvisionResponse);
+  rpc TeardownSandbox(TeardownRequest) returns (TeardownResponse);
+}
+
+message ProvisionRequest {
+  string env_id          = 1;
+  string target_namespace = 2;
+  string service         = 3;
+  string middleware      = 4;
+}
+
+message ProvisionResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+message TeardownRequest {
+  string env_id          = 1;
+  string target_namespace = 2;
+}
+
+message TeardownResponse {
+  bool   success = 1;
+  string message = 2;
+}

@@ -1,0 +1,21 @@
+syntax = "proto3";
+package sregym.events;
+option go_package = "github.com/sre-gym/proto/events";
+
+message DrillCreatedEvent {
+  string service    = 1;
+  string middleware = 2;
+  string lifecycle  = 3;
+}
+
+message DrillExecutingEvent {
+  string scene_id = 1;
+}
+
+message DrillFinishedEvent {
+  string result = 1;
+}
+
+message DrillArchivedEvent {
+  string report_ref = 1;
+}

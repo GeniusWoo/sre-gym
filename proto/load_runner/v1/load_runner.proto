@@ -1,0 +1,52 @@
+syntax = "proto3";
+package sregym.load.v1;
+option go_package = "github.com/sre-gym/proto/load_runner/v1";
+
+import "common/context.proto";
+import "common/selector.proto";
+
+service LoadRunner {
+  rpc StartLoadTest(StartLoadTestRequest) returns (StartLoadTestResponse);
+  rpc StopLoadTest(StopLoadTestRequest) returns (StopLoadTestResponse);
+  rpc GetLoadTestStatus(GetLoadTestStatusRequest) returns (LoadTestStatus);
+}
+
+message StartLoadTestRequest {
+  sregym.common.DrillContext context = 1;
+  LoadTestSpec spec                  = 2;
+}
+
+message LoadTestSpec {
+  string target_url = 1;
+  int32  target_tps = 2;
+  int32  duration_seconds = 3;
+  int32  ramp_up_seconds  = 4;
+  int32  threads          = 5;
+}
+
+message StartLoadTestResponse {
+  string load_test_id = 1;
+  string status       = 2;
+}
+
+message StopLoadTestRequest {
+  string load_test_id = 1;
+  string reason       = 2;
+}
+
+message StopLoadTestResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+message GetLoadTestStatusRequest {
+  string load_test_id = 1;
+}
+
+message LoadTestStatus {
+  string load_test_id = 1;
+  string phase        = 2;
+  double current_tps  = 3;
+  double error_rate   = 4;
+  double p99_latency  = 5;
+}

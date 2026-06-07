@@ -1,0 +1,45 @@
+syntax = "proto3";
+package sregym.envmanager.v1;
+option go_package = "github.com/sre-gym/proto/env_manager/v1";
+
+import "common/context.proto";
+
+service EnvManager {
+  rpc RequestEnvironment(RequestEnvRequest) returns (RequestEnvResponse);
+  rpc ReleaseEnvironment(ReleaseEnvRequest) returns (ReleaseEnvResponse);
+  rpc GetEnvironmentStatus(GetEnvStatusRequest) returns (EnvStatus);
+}
+
+message RequestEnvRequest {
+  sregym.common.DrillContext context = 1;
+  string service    = 2;
+  string middleware = 3;
+  string lifecycle  = 4;
+}
+
+message RequestEnvResponse {
+  string env_id    = 1;
+  string namespace = 2;
+  string status    = 3;
+}
+
+message ReleaseEnvRequest {
+  string env_id       = 1;
+  string requested_by = 2;
+}
+
+message ReleaseEnvResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+message GetEnvStatusRequest {
+  string env_id = 1;
+}
+
+message EnvStatus {
+  string env_id    = 1;
+  string namespace = 2;
+  string phase     = 3;
+  string lifecycle = 4;
+}

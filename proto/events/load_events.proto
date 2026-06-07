@@ -1,0 +1,19 @@
+syntax = "proto3";
+package sregym.events;
+option go_package = "github.com/sre-gym/proto/events";
+
+message LoadTestStartedEvent {
+  string load_test_id = 1;
+  int32  target_tps   = 2;
+}
+
+message LoadTestCompletedEvent {
+  string load_test_id = 1;
+  string report_ref   = 2;
+}
+
+message LoadTestAbortedEvent {
+  string load_test_id = 1;
+  string reason       = 2;
+  string aborted_at   = 3;
+}

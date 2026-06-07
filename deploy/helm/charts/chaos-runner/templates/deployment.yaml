@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: chaos-runner
+    managed-by: sre-gym
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: chaos-runner
+  template:
+    metadata:
+      labels:
+        app: chaos-runner
+        managed-by: sre-gym
+    spec:
+      serviceAccountName: chaos-runner
+      priorityClassName: system-cluster-critical
+      containers:
+        - name: chaos-runner
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: grpc
+              containerPort: {{ .Values.service.grpcPort }}
+            - name: metrics
+              containerPort: {{ .Values.service.metricsPort }}
+          env:
+            - name: GRPC_ADDR
+              value: ":{{ .Values.service.grpcPort }}"
+            - name: METRICS_ADDR
+              value: ":{{ .Values.service.metricsPort }}"
+            - name: DB_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.secretName }}
+                  key: {{ .Values.database.secretKey }}
+            - name: KAFKA_BROKERS
+              value: {{ .Values.kafka.brokers }}
+            - name: GUARDRAIL_MAX_DURATION
+              value: {{ .Values.guardrail.maxDuration | quote }}
+            - name: GUARDRAIL_MAX_CONCURRENT
+              value: {{ .Values.guardrail.maxConcurrent | quote }}
+            - name: GUARDRAIL_MAX_ALL_PODS
+              value: {{ .Values.guardrail.maxAllPods | quote }}
+            - name: GUARDRAIL_DEFAULT_PERCENT
+              value: {{ .Values.guardrail.defaultPercent | quote }}
+          livenessProbe:
+            grpc:
+              port: {{ .Values.service.grpcPort }}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            grpc:
+              port: {{ .Values.service.grpcPort }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

@@ -1,0 +1,88 @@
+## chaos-runner local dev deployment (kind cluster)
+## Usage: kubectl apply -f deploy/dev/chaos-runner-dev.yaml
+## Pre-req: kind load docker-image sre-gym/chaos-runner:dev --name sre-gym
+apiVersion: v1
+kind: Secret
+metadata:
+  name: chaos-runner-db
+  namespace: sre-gym-system
+type: Opaque
+stringData:
+  dsn: "postgres://sregym:sregym-dev@postgres.sre-gym-system:5432/chaos_runner?sslmode=disable"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chaos-runner
+  namespace: sre-gym-system
+  labels:
+    app: chaos-runner
+    managed-by: sre-gym
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chaos-runner
+  template:
+    metadata:
+      labels:
+        app: chaos-runner
+        managed-by: sre-gym
+    spec:
+      serviceAccountName: chaos-runner
+      containers:
+        - name: chaos-runner
+          image: sre-gym/chaos-runner:dev
+          imagePullPolicy: Never
+          ports:
+            - name: grpc
+              containerPort: 9090
+            - name: metrics
+              containerPort: 9091
+          env:
+            - name: GRPC_ADDR
+              value: ":9090"
+            - name: METRICS_ADDR
+              value: ":9091"
+            - name: DB_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: chaos-runner-db
+                  key: dsn
+            - name: KAFKA_BROKERS
+              value: "kafka.sre-gym-system:9092"
+            - name: GUARDRAIL_MAX_DURATION
+              value: "300"
+            - name: GUARDRAIL_MAX_CONCURRENT
+              value: "5"
+            - name: GUARDRAIL_MAX_ALL_PODS
+              value: "10"
+            - name: GUARDRAIL_DEFAULT_PERCENT
+              value: "50"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chaos-runner
+  namespace: sre-gym-system
+  labels:
+    app: chaos-runner
+    managed-by: sre-gym
+spec:
+  selector:
+    app: chaos-runner
+  ports:
+    - name: grpc
+      port: 9090
+      targetPort: 9090
+    - name: metrics
+      port: 9091
+      targetPort: 9091
+  type: ClusterIP

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: chaos-runner
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: chaos-runner
+spec:
+  selector:
+    app: chaos-runner
+  ports:
+    - name: grpc
+      port: {{ .Values.service.grpcPort }}
+      targetPort: grpc
+    - name: metrics
+      port: {{ .Values.service.metricsPort }}
+      targetPort: metrics

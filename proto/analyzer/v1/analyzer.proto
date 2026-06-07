@@ -1,0 +1,28 @@
+syntax = "proto3";
+package sregym.analyzer.v1;
+option go_package = "github.com/sre-gym/proto/analyzer/v1";
+
+service Analyzer {
+  rpc AnalyzeDrill(AnalyzeDrillRequest) returns (AnalyzeDrillResponse);
+  rpc GetReport(GetReportRequest) returns (DrillReport);
+}
+
+message AnalyzeDrillRequest {
+  string drill_id = 1;
+}
+
+message AnalyzeDrillResponse {
+  string report_ref = 1;
+  string status     = 2;
+}
+
+message GetReportRequest {
+  string drill_id = 1;
+}
+
+message DrillReport {
+  string drill_id     = 1;
+  int32  health_score = 2;
+  int32  issue_count  = 3;
+  string report_ref   = 4;
+}

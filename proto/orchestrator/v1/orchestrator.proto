@@ -1,0 +1,44 @@
+syntax = "proto3";
+package sregym.orchestrator.v1;
+option go_package = "github.com/sre-gym/proto/orchestrator/v1";
+
+import "common/context.proto";
+
+service DrillOrchestrator {
+  rpc TriggerDrill(TriggerDrillRequest) returns (TriggerDrillResponse);
+  rpc GetDrillStatus(GetDrillStatusRequest) returns (DrillStatus);
+  rpc AbortDrill(AbortDrillRequest) returns (AbortDrillResponse);
+}
+
+message TriggerDrillRequest {
+  string service       = 1;
+  string trigger_mode  = 2;
+  string scene_id      = 3;
+  string requested_by  = 4;
+}
+
+message TriggerDrillResponse {
+  string drill_id = 1;
+  string status   = 2;
+}
+
+message GetDrillStatusRequest {
+  string drill_id = 1;
+}
+
+message DrillStatus {
+  string drill_id = 1;
+  string state    = 2;
+  string phase    = 3;
+}
+
+message AbortDrillRequest {
+  string drill_id    = 1;
+  string reason      = 2;
+  string requested_by = 3;
+}
+
+message AbortDrillResponse {
+  bool   success = 1;
+  string message = 2;
+}

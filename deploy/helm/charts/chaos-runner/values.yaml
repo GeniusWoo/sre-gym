@@ -1,0 +1,31 @@
+replicaCount: 2
+
+image:
+  repository: sre-gym/chaos-runner
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+service:
+  grpcPort: 9090
+  metricsPort: 9091
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+guardrail:
+  maxDuration: "300"
+  maxConcurrent: "5"
+  maxAllPods: "10"
+  defaultPercent: "50"
+
+database:
+  secretName: chaos-runner-db
+  secretKey: dsn
+
+kafka:
+  brokers: "kafka.sre-gym-system:9092"

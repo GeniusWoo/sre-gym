@@ -1,0 +1,109 @@
+syntax = "proto3";
+package sregym.chaos.v1;
+option go_package = "github.com/sre-gym/proto/chaos_runner/v1";
+
+import "google/protobuf/timestamp.proto";
+import "common/selector.proto";
+
+service ChaosRunner {
+  rpc InjectFault(InjectFaultRequest) returns (InjectFaultResponse);
+  rpc RecoverFault(RecoverFaultRequest) returns (RecoverFaultResponse);
+  rpc RecoverAll(RecoverAllRequest) returns (RecoverAllResponse);
+  rpc GetExperimentStatus(GetStatusRequest) returns (ExperimentStatus);
+  rpc ListExperiments(ListExperimentsRequest) returns (ListExperimentsResponse);
+}
+
+enum FaultType {
+  FAULT_TYPE_UNSPECIFIED = 0;
+  NETWORK_DELAY         = 1;
+  NETWORK_LOSS          = 2;
+  NETWORK_PARTITION     = 3;
+  POD_FAILURE           = 4;
+  POD_KILL              = 5;
+  CONTAINER_KILL        = 6;
+  STRESS_CPU            = 7;
+  STRESS_MEMORY         = 8;
+}
+
+message FaultSpec {
+  FaultType              type             = 1;
+  sregym.common.Selector selector         = 2;
+  int32                  duration_seconds = 3;
+  NetworkParams          network          = 4;
+  PodParams              pod              = 5;
+  StressParams           stress           = 6;
+}
+
+message NetworkParams {
+  int32          delay_ms     = 1;
+  int32          jitter_ms    = 2;
+  double         loss_percent = 3;
+  repeated int32 target_ports = 4;
+  string         direction    = 5;
+}
+
+message PodParams {
+  string container_names = 1;
+}
+
+message StressParams {
+  int32  cpu_workers = 1;
+  int32  cpu_load    = 2;
+  string memory_size = 3;
+}
+
+message InjectFaultRequest {
+  string    drill_id         = 1;
+  string    target_namespace = 2;
+  FaultSpec fault            = 3;
+  string    requested_by     = 4;
+}
+
+message InjectFaultResponse {
+  string experiment_id = 1;
+  string cr_name       = 2;
+  string status        = 3;
+  string reject_reason = 4;
+}
+
+message RecoverFaultRequest {
+  string experiment_id = 1;
+  string requested_by  = 2;
+}
+
+message RecoverFaultResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+message RecoverAllRequest {
+  string drill_id     = 1;
+  string requested_by = 2;
+}
+
+message RecoverAllResponse {
+  int32  recovered_count = 1;
+  string message         = 2;
+}
+
+message GetStatusRequest {
+  string experiment_id = 1;
+}
+
+message ExperimentStatus {
+  string                    experiment_id = 1;
+  string                    phase         = 2;
+  int32                     affected_pods = 3;
+  google.protobuf.Timestamp started_at   = 4;
+  google.protobuf.Timestamp ends_at      = 5;
+}
+
+message ListExperimentsRequest {
+  string drill_id         = 1;
+  string target_namespace = 2;
+  string phase_filter     = 3;
+}
+
+message ListExperimentsResponse {
+  repeated ExperimentStatus experiments = 1;
+}

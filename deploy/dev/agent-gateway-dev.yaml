@@ -1,0 +1,124 @@
+## Agent Gateway (BFF) local dev deployment
+## Usage:
+##   docker build -t sre-gym/agent-gateway:dev -f services/agent-gateway/Dockerfile .
+##   kind load docker-image sre-gym/agent-gateway:dev --name sre-gym
+##   kubectl apply -f deploy/dev/agent-gateway-dev.yaml
+
+# ---- ServiceAccount (needs K8s API read access) ----
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-gateway
+  namespace: sre-gym-system
+  labels:
+    app: agent-gateway
+    managed-by: sre-gym
+---
+# ---- ClusterRole (read-only K8s resources) ----
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: agent-gateway-reader
+  labels:
+    managed-by: sre-gym
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "pods", "services", "nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["chaos-mesh.org"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agent-gateway-reader
+  labels:
+    managed-by: sre-gym
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: agent-gateway-reader
+subjects:
+  - kind: ServiceAccount
+    name: agent-gateway
+    namespace: sre-gym-system
+---
+# ---- Deployment ----
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-gateway
+  namespace: sre-gym-system
+  labels:
+    app: agent-gateway
+    managed-by: sre-gym
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-gateway
+  template:
+    metadata:
+      labels:
+        app: agent-gateway
+        managed-by: sre-gym
+    spec:
+      serviceAccountName: agent-gateway
+      containers:
+        - name: agent-gateway
+          image: sre-gym/agent-gateway:dev
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: GATEWAY_PORT
+              value: "8000"
+            - name: GATEWAY_DEBUG
+              value: "false"
+            - name: GATEWAY_CHAOS_RUNNER_ADDR
+              value: "chaos-runner.sre-gym-system:9090"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+# ---- Service ----
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-gateway
+  namespace: sre-gym-system
+  labels:
+    app: agent-gateway
+    managed-by: sre-gym
+spec:
+  selector:
+    app: agent-gateway
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP
