@@ -38,10 +38,14 @@ def _init() -> None:
                 config.load_incluster_config()
             except config.ConfigException:
                 config.load_kube_config()  # fallback to ~/.kube/config
+        # Set a short connection timeout via Configuration
+        cfg = client.Configuration.get_default_copy()
+        cfg.request_timeout = 2  # seconds for connect + read
+        client.Configuration.set_default(cfg)
         _core = client.CoreV1Api()
         _apps = client.AppsV1Api()
         # Quick connectivity test
-        _core.list_namespace(limit=1, _request_timeout=3)
+        _core.list_namespace(limit=1, _request_timeout=(1, 2))
         logger.info("K8s client initialised (live cluster)")
     except Exception as e:
         logger.warning("K8s unavailable (%s), falling back to mock mode", e)

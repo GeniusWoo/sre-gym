@@ -20,6 +20,9 @@ logger = logging.getLogger("agent-gateway")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("agent-gateway starting on %s:%s", settings.host, settings.port)
+    # Eagerly initialise K8s client so the first request isn't blocked
+    from . import k8s_client
+    k8s_client._init()
     yield
     logger.info("agent-gateway shutting down")
 
